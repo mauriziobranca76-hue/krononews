@@ -1,6 +1,14 @@
 package it.edicola
 
+import android.Manifest
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -69,6 +77,10 @@ fun App(model: MainViewModel) {
     fun list(i: Int) = lists.getOrPut(i) { LazyListState() }
     fun open(news: News) {
         screen = if (news.source.kind == Kind.GNEWS) Screen.Web(news.url) else Screen.Read(news)
+    }
+
+    LaunchedEffect(model.pending) {
+        model.pending?.let { open(it); model.pending = null }
     }
 
     when (val current = screen) {
@@ -277,6 +289,7 @@ private fun SettingsScreen(model: MainViewModel, state: LazyListState, back: () 
                 Slider(scale, { scale = it }, valueRange = 0.8f..1.4f, steps = 5, onValueChangeFinished = { model.changeTextScale(scale) })
             }
         }
+        item { NotificationsCard(model) }
         item {
             SettingsCard("Aggiornamenti") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -298,6 +311,44 @@ private fun SettingsScreen(model: MainViewModel, state: LazyListState, back: () 
                 )
             }
         }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun NotificationsCard(model: MainViewModel) {
+    val context = LocalContext.current
+    var allowed by remember { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
+    // Tornando dalle impostazioni di Android lo stato va riletto.
+    LifecycleResumeEffect(Unit) {
+        allowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        onPauseOrDispose { }
+    }
+    SettingsCard("Notifiche") {
+        Text("Scegli per quali argomenti essere avvisato.", style = MaterialTheme.typography.bodyMedium)
+        listOf("Notizie" to false, "Svago" to true).forEach { (title, leisure) ->
+            Text(title, style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Category.entries.filter { it.leisure == leisure }.forEach { c ->
+                    FilterChip(selected = c in model.notify, onClick = {
+                        if (c !in model.notify && !allowed && Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        model.toggleNotify(c)
+                    }, label = { Text(c.label) })
+                }
+            }
+        }
+        if (!allowed && model.notify.isNotEmpty()) {
+            Text("Le notifiche di KronoNews sono bloccate in Android.", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
+            OutlinedButton({
+                context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+            }) { Text("Apri le impostazioni di Android") }
+        }
+        Text(
+            "Il controllo avviene circa ogni 30 minuti, sulle fonti accese, al massimo 5 avvisi per volta. " +
+                "Il risparmio energetico del telefono può ritardarli.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

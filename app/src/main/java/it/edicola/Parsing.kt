@@ -114,17 +114,19 @@ fun isPaywalled(html: String): Boolean {
 
 private val STOP = setOf("della", "delle", "degli", "nella", "nelle", "sulla", "sulle", "dopo", "come", "sono", "alla", "alle", "dalla", "torino", "italia", "oggi")
 
-private fun words(title: String) = title.lowercase(Locale.ITALIAN).split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length > 3 && it !in STOP }.toSet()
+fun words(title: String) = title.lowercase(Locale.ITALIAN).split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length > 3 && it !in STOP }.toSet()
+
+fun sameStory(a: Set<String>, b: Set<String>): Boolean {
+    val common = a.count { it in b }
+    return common >= 3 && common.toDouble() / minOf(a.size, b.size) >= 0.6
+}
 
 /** Unisce la stessa notizia uscita su più testate; resta la prima con immagine. */
 fun merge(items: List<News>): List<News> {
     val groups = mutableListOf<Pair<Set<String>, MutableList<News>>>()
     for (n in items.distinctBy { it.url }.sortedByDescending { it.time }) {
         val w = words(n.title)
-        val group = groups.firstOrNull { (other, _) ->
-            val common = w.count { it in other }
-            common >= 3 && common.toDouble() / minOf(w.size, other.size) >= 0.6
-        }
+        val group = groups.firstOrNull { sameStory(w, it.first) }
         if (group != null) group.second.add(n) else groups.add(w to mutableListOf(n))
     }
     return groups.map { (_, list) ->

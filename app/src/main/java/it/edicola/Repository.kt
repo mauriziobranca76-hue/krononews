@@ -60,13 +60,13 @@ private val net = Semaphore(8)
 private suspend fun <T> online(block: () -> T): T? = net.withPermit { withContext(Dispatchers.IO) { attempt(block) } }
 
 /** Null se la fonte non risponde. */
-suspend fun loadSource(source: Source): List<News>? = coroutineScope {
+suspend fun loadSource(source: Source, precheck: Boolean = true): List<News>? = coroutineScope {
     when (source.kind) {
         Kind.FEED, Kind.GNEWS -> {
             val feeds = source.urls.map { url -> async { online { parseFeed(download(url), source) } } }.awaitAll()
             if (feeds.all { it == null }) return@coroutineScope null
             val items = feeds.filterNotNull().flatMap { it.take(20) }
-            if (!source.checkPaywall) items
+            if (!source.checkPaywall || !precheck) items
             else items.map { n ->
                 async { online { download(n.url) }?.let { html -> n.takeUnless { isPaywalled(html) } } }
             }.awaitAll().filterNotNull()
@@ -130,6 +130,8 @@ fun extract(html: String, url: String): Content {
     val length = blocks.filterIsInstance<Block.Text>().sumOf { it.text.length }
     return if (length < 300) Content.Unreadable else Content.Article(blocks.distinct())
 }
+
+suspend fun isFree(url: String): Boolean = online { !isPaywalled(download(url)) } ?: false
 
 suspend fun loadArticle(url: String): Content =
     withContext(Dispatchers.IO) { attempt { extract(download(url), url) } } ?: Content.Unreadable

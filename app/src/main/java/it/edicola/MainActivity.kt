@@ -1,5 +1,6 @@
 package it.edicola
 
+import android.content.Intent
 import android.os.Bundle
 import android.webkit.WebView
 import androidx.activity.ComponentActivity
@@ -17,7 +18,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setUpCache()
+        if (savedInstanceState == null) model.pending = newsFrom(intent)
         setContent { KronoNewsTheme(model.font, model.textScale) { App(model); UpdatePrompt(model) } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        model.pending = newsFrom(intent)
     }
 
     override fun onStart() {

@@ -76,4 +76,22 @@ class LogicTest {
     }
 
     @Test fun uniqueIds() = assertEquals(SOURCES.size, SOURCES.map { it.id }.toSet().size)
+
+    @Test
+    fun onlyNewChosenStoriesAreNotified() {
+        val now = 100 * 3_600_000L
+        val a = SOURCES[0]
+        val b = SOURCES[1]
+        fun n(url: String, title: String, source: Source, category: Category, time: Long = now) =
+            News(url, title, "", null, time, source, category = category)
+        val seen = n("u1", "Incendio distrugge capannone industriale Settimo", a, Category.CRONACA)
+        val all = listOf(
+            seen,
+            n("u2", "Settimo, incendio distrugge capannone industriale", b, Category.CRONACA),
+            n("u3", "Rapina in farmacia arrestato ragazzo", a, Category.CRONACA),
+            n("u4", "Nuovo videogioco annunciato questa mattina", a, Category.VIDEOGIOCHI),
+            n("u5", "Vecchia vicenda giudiziaria chiusa ieri", a, Category.CRONACA, now - 20 * 3_600_000L),
+        )
+        assertEquals(listOf("u3"), freshNews(all, setOf("u1"), setOf(Category.CRONACA), now).map { it.url })
+    }
 }

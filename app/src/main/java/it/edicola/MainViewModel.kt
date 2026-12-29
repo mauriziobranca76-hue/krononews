@@ -38,7 +38,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         private set
     private var checkedAt = 0L
 
-    init { refresh() }
+    /** Notizia toccata in una notifica, da aprire. */
+    var pending by mutableStateOf<News?>(null)
+    var notify by mutableStateOf(chosenCategories(app))
+        private set
+
+    init {
+        refresh()
+        scheduleNotifications(app, restart = false)
+    }
+
+    fun toggleNotify(category: Category) {
+        notify = if (category in notify) notify - category else notify + category
+        prefs.edit().putStringSet("notify", notify.map { it.name }.toSet()).apply()
+        scheduleNotifications(getApplication(), restart = true)
+    }
 
     fun changeAutoUpdate(on: Boolean) {
         autoUpdate = on
