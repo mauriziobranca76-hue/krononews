@@ -19,7 +19,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setUpCache()
         if (savedInstanceState == null) model.pending = newsFrom(intent)
-        setContent { KronoNewsTheme(model.font, model.textScale) { App(model); UpdatePrompt(model) } }
+        setContent { KronoNewsTheme(model.font, model.textScale, model.palette, model.mode) { App(model); UpdatePrompt(model) } }
     }
 
     override fun onNewIntent(intent: Intent) {

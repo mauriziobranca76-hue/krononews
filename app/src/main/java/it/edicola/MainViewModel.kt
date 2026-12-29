@@ -92,6 +92,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var textScale by mutableStateOf(prefs.getFloat("text_scale", 1f))
         private set
 
+    var palette by mutableStateOf(Palette.entries.firstOrNull { it.name == prefs.getString("palette", null) } ?: Palette.TIMELINE)
+        private set
+    var mode by mutableStateOf(ThemeMode.entries.firstOrNull { it.name == prefs.getString("mode", null) } ?: ThemeMode.SISTEMA)
+        private set
+
+    fun changePalette(choice: Palette) {
+        palette = choice
+        prefs.edit().putString("palette", choice.name).apply()
+    }
+
+    fun changeMode(choice: ThemeMode) {
+        mode = choice
+        prefs.edit().putString("mode", choice.name).apply()
+    }
+
     fun changeFont(choice: FontChoice) {
         font = choice
         prefs.edit().putString("font", choice.name).apply()

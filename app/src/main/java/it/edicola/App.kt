@@ -10,7 +10,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -37,6 +40,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -170,14 +175,18 @@ private fun Masthead(subtitle: String, onRefresh: (() -> Unit)? = null, onSettin
     Row(
         Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
-            .background(Brush.linearGradient(listOf(Inchiostro, Color(0xFF5B2340), Vermiglio)))
+            .background(Brush.linearGradient(LocalPalette.current.header))
             .statusBarsPadding().padding(start = 22.dp, end = 10.dp, top = 14.dp, bottom = 20.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
         if (onBack != null) IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Indietro", tint = Color.White) }
         Column(Modifier.weight(1f)) {
             Text(date.uppercase(Locale.ITALIAN), style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.75f))
-            Text("KronoNews", style = MaterialTheme.typography.displaySmall, color = Color.White)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Image(painterResource(R.drawable.ic_art), null, Modifier.size(52.dp).graphicsLayer(scaleX = 1.35f, scaleY = 1.35f))
+                Spacer(Modifier.width(8.dp))
+                Text("KronoNews", style = MaterialTheme.typography.displaySmall, color = Color.White, maxLines = 1)
+            }
             Text(subtitle, style = MaterialTheme.typography.titleSmall, color = Color.White.copy(alpha = 0.9f))
         }
         if (onRefresh != null) IconButton(onRefresh) { Icon(Icons.Default.Refresh, "Aggiorna", tint = Color.White) }
@@ -275,6 +284,7 @@ private fun SettingsCard(title: String, content: @Composable ColumnScope.() -> U
 private fun SettingsScreen(model: MainViewModel, state: LazyListState, back: () -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(bottom = 88.dp)) {
         item { Masthead("Impostazioni", onBack = back) }
+        item { ThemeCard(model) }
         item {
             SettingsCard("Carattere") {
                 FontChoice.entries.forEach { f ->
@@ -309,6 +319,32 @@ private fun SettingsScreen(model: MainViewModel, state: LazyListState, back: () 
                         "Librerie: Jetpack Compose, jsoup, Readability4J, Coil.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ThemeCard(model: MainViewModel) {
+    SettingsCard("Tema") {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Palette.entries.forEach { p ->
+                val chosen = model.palette == p
+                Box(
+                    Modifier.size(width = 96.dp, height = 60.dp).clip(RoundedCornerShape(14.dp))
+                        .background(Brush.linearGradient(p.header))
+                        .border(if (chosen) 3.dp else 0.dp, if (chosen) MaterialTheme.colorScheme.onSurface else Color.Transparent, RoundedCornerShape(14.dp))
+                        .selectable(selected = chosen) { model.changePalette(p) },
+                    Alignment.Center,
+                ) {
+                    Text((if (chosen) "✓ " else "") + p.label, color = Color.White, style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ThemeMode.entries.forEach { m ->
+                FilterChip(selected = model.mode == m, onClick = { model.changeMode(m) }, label = { Text(m.label) })
             }
         }
     }
@@ -417,7 +453,7 @@ private fun NewsRow(news: News, onClick: () -> Unit) {
             }
             val shape = Modifier.size(92.dp).clip(RoundedCornerShape(14.dp))
             if (news.image != null) AsyncImage(news.image, null, shape, contentScale = ContentScale.Crop)
-            else Box(shape.background(Brush.linearGradient(listOf(badge(news), Inchiostro))), Alignment.Center) {
+            else Box(shape.background(Brush.linearGradient(listOf(badge(news), LocalPalette.current.ink))), Alignment.Center) {
                 Text(news.source.name.take(1), style = MaterialTheme.typography.displaySmall, color = Color.White)
             }
         }

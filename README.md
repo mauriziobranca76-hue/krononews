@@ -6,6 +6,7 @@ App Android per uso personale che raccoglie titoli e articoli gratuiti da testat
 - Lettore pulito e browser integrato con blocco pubblicità.
 - Scarta gli articoli riconosciuti come riservati agli abbonati.
 - Notifiche a scelta per categoria, con un controllo circa ogni 30 minuti.
+- Temi colore, chiaro o scuro, e caratteri a scelta.
 - Nessun server: scarica tutto il telefono.
 
 I contenuti restano dei rispettivi editori: l'app non li ridistribuisce.

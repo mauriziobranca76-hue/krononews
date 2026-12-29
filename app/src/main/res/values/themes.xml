@@ -1,4 +1,4 @@
 <resources>
     <style name="Theme.KronoNews" parent="android:Theme.Material.Light.NoActionBar" />
-    <color name="ic_bg">#C8381F</color>
+    <color name="ic_bg">#1A4274</color>
 </resources>
