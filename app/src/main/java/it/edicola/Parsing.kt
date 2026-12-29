@@ -130,7 +130,8 @@ fun merge(items: List<News>): List<News> {
         if (group != null) group.second.add(n) else groups.add(w to mutableListOf(n))
     }
     return groups.map { (_, list) ->
-        val main = list.firstOrNull { it.image != null && it.source.kind != Kind.GNEWS } ?: list.first()
+        val direct = list.filter { it.source.kind != Kind.GNEWS }
+        val main = direct.firstOrNull { it.image != null } ?: direct.firstOrNull() ?: list.first()
         main.copy(
             alsoOn = list.map { it.source.name }.distinct() - main.source.name,
             category = list.map { it.category }.firstOrNull { it != Category.ATTUALITA } ?: Category.ATTUALITA,

@@ -7,6 +7,7 @@ App Android per uso personale che raccoglie titoli e articoli gratuiti da testat
 - Scarta gli articoli riconosciuti come riservati agli abbonati.
 - Notifiche a scelta per categoria, con un controllo circa ogni 30 minuti.
 - Temi colore, chiaro o scuro, e caratteri a scelta.
+- Ricerca unica tra le notizie caricate, i siti e Google News.
 - Nessun server: scarica tutto il telefono.
 
 I contenuti restano dei rispettivi editori: l'app non li ridistribuisce.

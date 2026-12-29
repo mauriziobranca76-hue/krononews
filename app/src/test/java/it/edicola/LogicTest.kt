@@ -94,4 +94,16 @@ class LogicTest {
         )
         assertEquals(listOf("u3"), freshNews(all, setOf("u1"), setOf(Category.CRONACA), now).map { it.url })
     }
+
+    @Test
+    fun searchSkipsPaidSitesAndKeepsPublisher() {
+        fun item(n: Int, site: String) = "<item><title>Titolo $n - Testata</title><link>https://news.google.com/a/$n</link>" +
+            "<pubDate>Mon, 28 Dec 2026 10:00:00 GMT</pubDate><source url=\"$site\">Testata $n</source></item>"
+        val xml = "<rss><channel>" + item(1, "https://www.ansa.it") + item(2, "https://torino.repubblica.it") + "</channel></rss>"
+        val found = parseSearch(xml)
+        assertEquals(listOf("Titolo 1"), found.map { it.title })
+        assertEquals("Testata 1", found[0].source.name)
+        assertTrue(matches(found[0], "titolo"))
+        assertFalse(matches(found[0], "titolo assente"))
+    }
 }

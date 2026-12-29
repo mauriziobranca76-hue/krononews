@@ -15,6 +15,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -32,18 +34,23 @@ import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -59,6 +66,7 @@ private sealed interface Screen {
     data class Read(val news: News) : Screen
     data class Web(val url: String) : Screen
     object Settings : Screen
+    object Search : Screen
 }
 
 private val TABS = listOf(
@@ -79,6 +87,11 @@ fun App(model: MainViewModel) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
+    // Da un articolo aperto nella ricerca si torna ai risultati.
+    var fromSearch by remember { mutableStateOf(false) }
+    fun back() { screen = if (fromSearch) Screen.Search else Screen.Home }
+    fun leaveSearch() { fromSearch = false; screen = Screen.Home }
+
     fun list(i: Int) = lists.getOrPut(i) { LazyListState() }
     fun open(news: News) {
         screen = if (news.source.kind == Kind.GNEWS) Screen.Web(news.url) else Screen.Read(news)
@@ -90,19 +103,27 @@ fun App(model: MainViewModel) {
 
     when (val current = screen) {
         is Screen.Read -> {
-            BackHandler { screen = Screen.Home }
+            BackHandler { back() }
             ReaderScreen(
                 current.news,
-                onBack = { screen = Screen.Home },
+                onBack = ::back,
                 onWeb = { screen = Screen.Web(current.news.url) },
                 onLocked = {
                     model.hide(current.news)
                     Toast.makeText(context, "Articolo per abbonati: tolto dalla lista", Toast.LENGTH_SHORT).show()
-                    screen = Screen.Home
+                    back()
                 },
             )
         }
-        is Screen.Web -> BrowserScreen(current.url, model, onClose = { screen = Screen.Home })
+        is Screen.Web -> BrowserScreen(current.url, model, onClose = ::back)
+        Screen.Search -> {
+            BackHandler { leaveSearch() }
+            Scaffold { padding ->
+                Box(Modifier.padding(bottom = padding.calculateBottomPadding())) {
+                    SearchScreen(model, list(6), ::open, ::leaveSearch)
+                }
+            }
+        }
         Screen.Settings -> {
             BackHandler { screen = Screen.Home }
             Scaffold { padding ->
@@ -139,6 +160,7 @@ fun App(model: MainViewModel) {
             Box(Modifier.padding(bottom = padding.calculateBottomPadding())) {
                 val toTop = { scope.launch { list(tab).scrollToItem(0) }; Unit }
                 val settings = { screen = Screen.Settings }
+                val search = { fromSearch = true; screen = Screen.Search }
                 when (tab) {
                     0 -> {
                         val all by remember { derivedStateOf { model.allNews() } }
@@ -147,7 +169,7 @@ fun App(model: MainViewModel) {
                             model, "Ultim'ora", list(0), LATEST, latest, { latest = it; toTop() },
                             if (latest == 0) important(all, now) else lastHours(all, now),
                             if (latest == 0) "Nessuna notizia ripresa da più testate nelle ultime 24 ore." else "Niente di nuovo nelle ultime 3 ore.",
-                            category, { category = it; toTop() }, ::open, settings,
+                            category, { category = it; toTop() }, ::open, settings, search,
                         )
                     }
                     1, 2, 3 -> {
@@ -159,7 +181,7 @@ fun App(model: MainViewModel) {
                             news,
                             if (off) "Nessuna fonte accesa in questa sezione: scegline qualcuna in Fonti."
                             else "Nessuna notizia. Controlla la connessione e tocca Aggiorna.",
-                            category, { category = it; toTop() }, ::open, settings,
+                            category, { category = it; toTop() }, ::open, settings, search,
                         )
                     }
                     else -> SourcesScreen(model, list(4), settings)
@@ -207,14 +229,24 @@ private fun FrontPage(
     model: MainViewModel, title: String, state: LazyListState,
     tabs: List<String>, tabSelected: Int, changeTab: (Int) -> Unit,
     all: List<News>, empty: String,
-    category: Category?, changeCategory: (Category?) -> Unit, open: (News) -> Unit, settings: () -> Unit,
+    category: Category?, changeCategory: (Category?) -> Unit, open: (News) -> Unit, settings: () -> Unit, search: () -> Unit,
 ) {
     val news = if (category == null) all else all.filter { it.category == category }
     PullToRefreshBox(isRefreshing = model.loading, onRefresh = model::refresh, modifier = Modifier.fillMaxSize()) {
         LazyColumn(state = state, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 88.dp)) {
             item(key = "testata") {
                 Masthead(title, model::refresh, settings)
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(10.dp))
+                Surface(
+                    onClick = search, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surfaceContainer,
+                ) {
+                    Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Search, null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(10.dp))
+                        Text("Cerca notizie", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
                 if (tabs.isNotEmpty()) Chips(tabs.indices.toList(), tabSelected, { tabs[it] }, changeTab)
                 val leisure = title == Area.SVAGO.label
                 Chips(listOf<Category?>(null) + Category.entries.filter { it.leisure == leisure }, category, { it?.label ?: "Tutte" }, changeCategory)
@@ -233,6 +265,37 @@ private fun FrontPage(
                 if (i % 7 == 0 && n.image != null) Hero(n) { open(n) } else NewsRow(n) { open(n) }
             }
         }
+    }
+}
+
+@Composable
+private fun SearchScreen(model: MainViewModel, state: LazyListState, open: (News) -> Unit, back: () -> Unit) {
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalFocusManager.current
+    val scope = rememberCoroutineScope()
+    val results = model.results()
+    LaunchedEffect(Unit) { if (model.query.isEmpty()) focus.requestFocus() }
+    fun go() {
+        keyboard.clearFocus()
+        model.search()
+        scope.launch { state.scrollToItem(0) }
+    }
+    LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(bottom = 88.dp)) {
+        item(key = "testata") {
+            Masthead("Cerca", onBack = back)
+            OutlinedTextField(
+                model.query, { model.query = it },
+                Modifier.fillMaxWidth().padding(16.dp).focusRequester(focus),
+                placeholder = { Text("Cosa cerchi?") }, singleLine = true, shape = RoundedCornerShape(50),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { go() }),
+                trailingIcon = { IconButton(::go) { Icon(Icons.Default.Search, "Cerca") } },
+            )
+            if (model.searching) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+            if (model.searchFailed) Text("La ricerca sul web non risponde.", Modifier.padding(20.dp), color = MaterialTheme.colorScheme.primary)
+            if (!model.searching && results?.isEmpty() == true) Text("Nessun risultato.", Modifier.padding(20.dp))
+        }
+        items(results.orEmpty(), key = { it.url }) { n -> NewsRow(n) { open(n) } }
     }
 }
 

@@ -57,7 +57,7 @@ private inline fun <T> attempt(block: () -> T): T? = try {
 
 private val net = Semaphore(8)
 
-private suspend fun <T> online(block: () -> T): T? = net.withPermit { withContext(Dispatchers.IO) { attempt(block) } }
+suspend fun <T> online(block: () -> T): T? = net.withPermit { withContext(Dispatchers.IO) { attempt(block) } }
 
 /** Null se la fonte non risponde. */
 suspend fun loadSource(source: Source, precheck: Boolean = true): List<News>? = coroutineScope {

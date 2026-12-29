@@ -92,6 +92,34 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var textScale by mutableStateOf(prefs.getFloat("text_scale", 1f))
         private set
 
+    var query by mutableStateOf("")
+    var searching by mutableStateOf(false)
+        private set
+    /** Null finché non si è cercato niente. */
+    private var found by mutableStateOf<List<News>?>(null)
+    var searchFailed by mutableStateOf(false)
+        private set
+    private var searchJob: Job? = null
+
+    fun results(): List<News>? = found?.filter { it.url !in hidden }
+
+    fun search() {
+        val q = query.trim()
+        if (q.isEmpty()) return
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
+            searching = true
+            searchFailed = false
+            // Prima le notizie già caricate, poi quelle dal web nella stessa lista.
+            val local = items.values.flatten().filter { matches(it, q) }
+            found = merge(local).ifEmpty { null }
+            val web = searchWeb(q)
+            searchFailed = web == null
+            found = merge(local + web.orEmpty())
+            searching = false
+        }
+    }
+
     var palette by mutableStateOf(Palette.entries.firstOrNull { it.name == prefs.getString("palette", null) } ?: Palette.TIMELINE)
         private set
     var mode by mutableStateOf(ThemeMode.entries.firstOrNull { it.name == prefs.getString("mode", null) } ?: ThemeMode.SISTEMA)
