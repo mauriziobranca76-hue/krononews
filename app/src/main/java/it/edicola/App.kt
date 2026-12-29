@@ -93,7 +93,7 @@ private fun Masthead(subtitle: String) {
     val date = SimpleDateFormat("EEEE d MMMM", Locale.ITALIAN).format(Date())
     Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
         Text(date.uppercase(Locale.ITALIAN), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-        Text("Edicola", style = MaterialTheme.typography.displaySmall)
+        Text("KronoNews", style = MaterialTheme.typography.displaySmall)
         Text(subtitle, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(10.dp))
         HorizontalDivider(thickness = 3.dp, color = MaterialTheme.colorScheme.onBackground)

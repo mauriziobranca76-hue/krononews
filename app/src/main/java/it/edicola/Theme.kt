@@ -30,7 +30,7 @@ private val Dark = darkColorScheme(
 )
 
 @Composable
-fun EdicolaTheme(content: @Composable () -> Unit) {
+fun KronoNewsTheme(content: @Composable () -> Unit) {
     val base = Typography()
     fun serif(size: Int, line: Int) = base.titleLarge.copy(
         fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = size.sp, lineHeight = line.sp,

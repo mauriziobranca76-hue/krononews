@@ -17,7 +17,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setUpCache()
-        setContent { EdicolaTheme { App(model) } }
+        setContent { KronoNewsTheme { App(model) } }
     }
 
     override fun onStart() {

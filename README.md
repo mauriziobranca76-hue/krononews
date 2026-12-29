@@ -1,4 +1,4 @@
-# Edicola (krononews)
+# KronoNews
 
 App Android per uso personale che raccoglie titoli e articoli gratuiti da testate italiane, di Torino e del Canavese.
 
