@@ -68,6 +68,31 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         SOURCES.filter { it.area == area && it.id in enabled }.flatMap { items[it.id].orEmpty() }.filter { it.url !in hidden }
     )
 
+    /** Tutte le fonti accese, con i doppioni uniti. */
+    fun allNews(): List<News> = merge(
+        SOURCES.filter { it.id in enabled }.flatMap { items[it.id].orEmpty() }.filter { it.url !in hidden }
+    )
+
+    var font by mutableStateOf(FontChoice.entries.firstOrNull { it.name == prefs.getString("font", null) } ?: FontChoice.CLASSICO)
+        private set
+    var textScale by mutableStateOf(prefs.getFloat("text_scale", 1f))
+        private set
+
+    fun changeFont(choice: FontChoice) {
+        font = choice
+        prefs.edit().putString("font", choice.name).apply()
+    }
+
+    fun changeTextScale(scale: Float) {
+        textScale = scale
+        prefs.edit().putFloat("text_scale", scale).apply()
+    }
+
+    fun defaultSources() {
+        setEnabled(SOURCES.filter { it.defaultOn }, true)
+        setEnabled(SOURCES.filter { !it.defaultOn }, false)
+    }
+
     fun refresh() {
         job?.cancel()
         loadedAt = System.currentTimeMillis()

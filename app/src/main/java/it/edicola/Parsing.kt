@@ -17,6 +17,7 @@ data class News(
     val time: Long,
     val source: Source,
     val alsoOn: List<String> = emptyList(),
+    val category: Category = Category.ATTUALITA,
 )
 
 fun parseDate(raw: String): Long {
@@ -63,7 +64,8 @@ fun parseFeed(xml: String, source: Source): List<News> {
             title = title.substringBeforeLast(" - ")
             excerpt = ""
         }
-        News(link, title, excerpt, image, time, source)
+        val sections = item.children().filter { it.tagName().equals("category", true) }.map { it.text() + " " + it.attr("term") }
+        News(link, title, excerpt, image, time, source, category = classify(sections, link, title))
     }
 }
 
@@ -93,7 +95,8 @@ fun metaNews(doc: Document, url: String, source: Source, fallbackTitle: String =
     val title = meta("og:title") ?: fallbackTitle.ifBlank { doc.title() }
     if (title.isBlank()) return null
     val time = parseDate(meta("article:published_time").orEmpty()).takeIf { it > 0 } ?: fallbackTime
-    return News(url, plainText(title, 300), plainText(meta("og:description", "description").orEmpty()), https(meta("og:image")), time, source)
+    val category = classify(listOfNotNull(meta("article:section")), url, title)
+    return News(url, plainText(title, 300), plainText(meta("og:description", "description").orEmpty()), https(meta("og:image")), time, source, category = category)
 }
 
 private val NOT_FREE = Regex("""isAccessibleForFree["']?\s*(?::|content=)\s*["']?false""", RegexOption.IGNORE_CASE)
@@ -126,6 +129,9 @@ fun merge(items: List<News>): List<News> {
     }
     return groups.map { (_, list) ->
         val main = list.firstOrNull { it.image != null && it.source.kind != Kind.GNEWS } ?: list.first()
-        main.copy(alsoOn = list.map { it.source.name }.distinct() - main.source.name)
+        main.copy(
+            alsoOn = list.map { it.source.name }.distinct() - main.source.name,
+            category = list.map { it.category }.firstOrNull { it != Category.ATTUALITA } ?: Category.ATTUALITA,
+        )
     }.sortedByDescending { it.time }
 }

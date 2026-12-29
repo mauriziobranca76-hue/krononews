@@ -54,5 +54,20 @@ class LogicTest {
         assertNull(parseRelease(json("v2.0", "https://example.org/altro.apk"), "1.2"))
     }
 
+    @Test fun categories() {
+        assertEquals(Category.SPORT, classify(listOf("Sport"), "https://x.it/a", "Titolo"))
+        assertEquals(Category.CRONACA, classify(emptyList(), "https://x.it/cronaca/fatto", "Titolo"))
+        assertEquals(Category.CRONACA, classify(emptyList(), "https://x.it/a", "Incidente sulla statale"))
+        assertEquals(Category.ATTUALITA, classify(emptyList(), "https://x.it/a", "Domani scuole aperte"))
+    }
+
+    @Test fun importantAndLatest() {
+        val now = 100 * 3_600_000L
+        fun n(u: String, hoursAgo: Int, others: List<String>) = News(u, u, "", null, now - hoursAgo * 3_600_000L, SOURCES[0], others)
+        val all = listOf(n("a", 1, emptyList()), n("b", 5, listOf("X")), n("c", 6, listOf("X", "Y")), n("d", 30, listOf("X")))
+        assertEquals(listOf("c", "b"), important(all, now).map { it.url })
+        assertEquals(listOf("a"), lastHours(all, now).map { it.url })
+    }
+
     @Test fun uniqueIds() = assertEquals(SOURCES.size, SOURCES.map { it.id }.toSet().size)
 }

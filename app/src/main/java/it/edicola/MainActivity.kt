@@ -17,7 +17,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setUpCache()
-        setContent { KronoNewsTheme { App(model); UpdatePrompt(model) } }
+        setContent { KronoNewsTheme(model.font, model.textScale) { App(model); UpdatePrompt(model) } }
     }
 
     override fun onStart() {
