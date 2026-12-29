@@ -1,0 +1,50 @@
+package it.edicola
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class LogicTest {
+    private val src = SOURCES.first()
+
+    @Test fun feedRss() {
+        val xml = """<?xml version="1.0"?><rss><channel><item><title><![CDATA[Un titolo di prova]]></title>
+            <link>http://example.it/a</link><description><![CDATA[<img src="//example.it/f.jpg"/><p>Trafiletto &egrave; qui</p>]]></description>
+            <pubDate>Tue, 29 Dec 2026 13:52:31 +0100</pubDate></item></channel></rss>"""
+        val n = parseFeed(xml, src).single()
+        assertEquals("https://example.it/a", n.url)
+        assertEquals("Trafiletto è qui", n.excerpt)
+        assertEquals("https://example.it/f.jpg", n.image)
+        assertTrue(n.time > 0)
+    }
+
+    @Test fun sitemapNewestFirst() {
+        fun u(p: String, d: String) = "<url><loc>https://x.it/$p</loc><news:news><news:publication_date>$d</news:publication_date><news:title>$p</news:title></news:news></url>"
+        val xml = "<urlset>${u("vecchia", "2026-12-28T10:00:00+01:00")}${u("nuova", "2026-12-29T10:00:00+01:00")}</urlset>"
+        assertEquals(listOf("nuova", "vecchia"), parseSitemap(xml).map { it.title })
+    }
+
+    @Test fun paywall() {
+        assertTrue(isPaywalled("""<script type="application/ld+json">{"isAccessibleForFree": "False"}</script>"""))
+        assertTrue(isPaywalled("<article><p>Il contenuto è riservato agli abbonati.</p></article>"))
+        assertFalse(isPaywalled("<nav><p>Abbonati per leggere</p></nav><p>Testo libero, torneo riservato ai bambini.</p>"))
+    }
+
+    @Test fun sameStoryIsMerged() {
+        fun n(t: String, s: Source, u: String) = News(u, t, "", null, 1, s)
+        val out = merge(listOf(
+            n("Incendio nel magazzino di Settimo, evacuate trenta famiglie", SOURCES[0], "a"),
+            n("Settimo, incendio in un magazzino: trenta famiglie evacuate", SOURCES[1], "b"),
+            n("Il consiglio comunale approva il bilancio", SOURCES[2], "c"),
+        ))
+        assertEquals(2, out.size)
+        assertEquals(1, out.first { it.url != "c" }.alsoOn.size)
+    }
+
+    @Test fun adHosts() {
+        assertTrue(isAdHost("securepubads.g.doubleclick.net"))
+        assertFalse(isAdHost("www.fanpage.it"))
+        assertFalse(isAdHost("notdoubleclick.net"))
+    }
+
+    @Test fun uniqueIds() = assertEquals(SOURCES.size, SOURCES.map { it.id }.toSet().size)
+}

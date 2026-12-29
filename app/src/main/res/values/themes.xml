@@ -1,0 +1,4 @@
+<resources>
+    <style name="Theme.Edicola" parent="android:Theme.Material.Light.NoActionBar" />
+    <color name="ic_bg">#C8381F</color>
+</resources>
