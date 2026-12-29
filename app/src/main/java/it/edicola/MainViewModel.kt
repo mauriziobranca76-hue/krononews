@@ -70,7 +70,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Tutte le fonti accese, con i doppioni uniti. */
     fun allNews(): List<News> = merge(
-        SOURCES.filter { it.id in enabled }.flatMap { items[it.id].orEmpty() }.filter { it.url !in hidden }
+        SOURCES.filter { it.id in enabled && it.area != Area.SVAGO }.flatMap { items[it.id].orEmpty() }.filter { it.url !in hidden }
     )
 
     var font by mutableStateOf(FontChoice.entries.firstOrNull { it.name == prefs.getString("font", null) } ?: FontChoice.CLASSICO)

@@ -65,7 +65,7 @@ fun parseFeed(xml: String, source: Source): List<News> {
             excerpt = ""
         }
         val sections = item.children().filter { it.tagName().equals("category", true) }.map { it.text() + " " + it.attr("term") }
-        News(link, title, excerpt, image, time, source, category = classify(sections, link, title))
+        News(link, title, excerpt, image, time, source, category = source.topic?.let { classifyLeisure(sections, link, it) } ?: classify(sections, link, title))
     }
 }
 

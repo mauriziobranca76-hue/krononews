@@ -1,8 +1,8 @@
 # KronoNews
 
-App Android per uso personale che raccoglie titoli e articoli gratuiti da testate italiane, di Torino e del Canavese.
+App Android per uso personale che raccoglie titoli e articoli gratuiti da testate italiane, di Torino e del Canavese, più videogiochi, film, serie TV e musica.
 
-- Sezioni Italia, Torino, Canavese e Piemonte, con fonti accendibili una per una.
+- Sezioni Ultim'ora, Italia, Torino, Canavese, Piemonte e Svago, con fonti accendibili una per una.
 - Lettore pulito e browser integrato con blocco pubblicità.
 - Scarta gli articoli riconosciuti come riservati agli abbonati.
 - Nessun server: scarica tutto il telefono.

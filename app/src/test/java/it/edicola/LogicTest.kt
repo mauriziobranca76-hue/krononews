@@ -69,5 +69,11 @@ class LogicTest {
         assertEquals(listOf("a"), lastHours(all, now).map { it.url })
     }
 
+    @Test fun leisureTopics() {
+        assertEquals(Category.SERIE, classifyLeisure(listOf("Serie TV"), "https://x.it/a", Category.FILM))
+        assertEquals(Category.FILM, classifyLeisure(emptyList(), "https://cinema.x.it/notizie/a", Category.VIDEOGIOCHI))
+        assertEquals(Category.MUSICA, classifyLeisure(emptyList(), "https://www.x.it/a", Category.MUSICA))
+    }
+
     @Test fun uniqueIds() = assertEquals(SOURCES.size, SOURCES.map { it.id }.toSet().size)
 }

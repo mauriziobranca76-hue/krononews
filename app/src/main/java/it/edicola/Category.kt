@@ -3,6 +3,24 @@ package it.edicola
 enum class Category(val label: String) {
     CRONACA("Cronaca"), ATTUALITA("Attualità"), POLITICA("Politica"), ECONOMIA("Economia"),
     ESTERI("Esteri"), SPORT("Sport"), CULTURA("Cultura e spettacoli"),
+    VIDEOGIOCHI("Videogiochi"), FILM("Film"), SERIE("Serie TV"), MUSICA("Musica");
+
+    val leisure get() = this >= VIDEOGIOCHI
+}
+
+private val LEISURE = listOf(
+    Category.VIDEOGIOCHI to "videogiochi videogames giochi games gaming",
+    Category.SERIE to "serie serial serietv",
+    Category.FILM to "film cinema movie movies",
+    Category.MUSICA to "musica music",
+).map { (c, w) -> c to w.split(' ').toSet() }
+
+/** Le testate miste si smistano con sezione e indirizzo; altrimenti vale l'argomento della testata. */
+fun classifyLeisure(sections: List<String>, url: String, topic: Category): Category {
+    val host = url.substringAfter("://").substringBefore('/').split('.').dropLast(2)
+    val path = url.substringAfter("://").substringAfter('/', "").substringBefore('?').split('/').dropLast(1)
+    val words = (sections + host + path).flatMap { tokens(it) }.toSet()
+    return LEISURE.firstOrNull { (_, keys) -> words.any { it in keys } }?.first ?: topic
 }
 
 // Parole cercate nelle sezioni dichiarate dal sito e nell'indirizzo. L'ordine decide in caso di più corrispondenze.

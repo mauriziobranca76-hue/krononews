@@ -1,6 +1,6 @@
 package it.edicola
 
-enum class Area(val label: String) { ITALIA("Italia e mondo"), TORINO("Torino"), CANAVESE("Canavese"), PIEMONTE("Piemonte") }
+enum class Area(val label: String) { ITALIA("Italia e mondo"), TORINO("Torino"), CANAVESE("Canavese"), PIEMONTE("Piemonte"), SVAGO("Svago") }
 
 /** FEED = RSS/Atom; SITEMAP = mappa notizie; PAGE = link presi dalla home; GNEWS = titoli da Google News, lettura nel browser. */
 enum class Kind { FEED, SITEMAP, PAGE, GNEWS }
@@ -14,10 +14,15 @@ data class Source(
     val defaultOn: Boolean = false,
     /** La testata pubblica anche articoli per abbonati: si controlla ogni pagina prima di mostrarla. */
     val checkPaywall: Boolean = false,
+    /** Argomento fisso delle testate di svago. */
+    val topic: Category? = null,
 )
 
 private fun s(id: String, name: String, area: Area, vararg urls: String, on: Boolean = false, kind: Kind = Kind.FEED, check: Boolean = false) =
     Source(id, name, area, kind, urls.toList(), on, check)
+
+private fun fun_(id: String, name: String, topic: Category, url: String, on: Boolean = true) =
+    Source(id, name, Area.SVAGO, Kind.FEED, listOf(url), on, false, topic)
 
 val SOURCES: List<Source> = listOf(
     s("ansa", "ANSA", Area.ITALIA, "https://www.ansa.it/sito/ansait_rss.xml", on = true),
@@ -68,4 +73,17 @@ val SOURCES: List<Source> = listOf(
     s("ossolanews", "OssolaNews", Area.PIEMONTE, "https://www.ossolanews.it/rss.xml"),
     s("vercelli", "InfoVercelli24", Area.PIEMONTE, "https://www.infovercelli24.it/rss.xml"),
     s("valsusa", "ValsusaOggi", Area.PIEMONTE, "https://www.valsusaoggi.it/feed/"),
+
+    fun_("everyeye", "Everyeye", Category.VIDEOGIOCHI, "https://www.everyeye.it/feed/feed_news_rss.asp"),
+    fun_("spaziogames", "SpazioGames", Category.VIDEOGIOCHI, "https://www.spaziogames.it/feed/"),
+    fun_("ign", "IGN Italia", Category.VIDEOGIOCHI, "https://it.ign.com/feed.xml"),
+    fun_("tgm", "The Games Machine", Category.VIDEOGIOCHI, "https://www.thegamesmachine.it/feed/", on = false),
+    fun_("badtaste", "BadTaste", Category.FILM, "https://www.badtaste.it/feed"),
+    fun_("movieplayer", "Movieplayer", Category.FILM, "https://movieplayer.it/rss/news.xml"),
+    fun_("comingsoon", "ComingSoon", Category.FILM, "https://www.comingsoon.it/feedrss/cinema"),
+    fun_("tvserial", "TVSerial", Category.SERIE, "https://www.tvserial.it/feed/"),
+    fun_("tvblog", "TVBlog", Category.SERIE, "https://www.tvblog.it/feed"),
+    fun_("rockol", "Rockol", Category.MUSICA, "https://www.rockol.it/rss/news"),
+    fun_("rollingstone", "Rolling Stone", Category.MUSICA, "https://www.rollingstone.it/musica/feed/"),
+    fun_("allmusic", "All Music Italia", Category.MUSICA, "https://www.allmusicitalia.it/feed"),
 )

@@ -12,12 +12,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -43,11 +45,12 @@ private sealed interface Screen {
     object Home : Screen
     data class Read(val news: News) : Screen
     data class Web(val url: String) : Screen
+    object Settings : Screen
 }
 
 private val TABS = listOf(
     "Ultim'ora" to Icons.Default.Notifications, "Italia" to Icons.Default.Home, "Locali" to Icons.Default.LocationOn,
-    "Fonti" to Icons.Default.List, "Opzioni" to Icons.Default.Settings,
+    "Svago" to Icons.Default.PlayArrow, "Fonti" to Icons.Default.List,
 )
 private val LATEST = listOf("Importanti", "Ultime 3 ore")
 private val LOCAL = listOf(Area.TORINO, Area.CANAVESE, Area.PIEMONTE)
@@ -83,6 +86,14 @@ fun App(model: MainViewModel) {
             )
         }
         is Screen.Web -> BrowserScreen(current.url, model, onClose = { screen = Screen.Home })
+        Screen.Settings -> {
+            BackHandler { screen = Screen.Home }
+            Scaffold { padding ->
+                Box(Modifier.padding(bottom = padding.calculateBottomPadding())) {
+                    SettingsScreen(model, list(5)) { screen = Screen.Home }
+                }
+            }
+        }
         Screen.Home -> Scaffold(
             bottomBar = {
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
@@ -90,7 +101,7 @@ fun App(model: MainViewModel) {
                         NavigationBarItem(
                             selected = tab == i,
                             // Toccando di nuovo la scheda aperta si torna in cima.
-                            onClick = { if (tab == i) scope.launch { list(i).animateScrollToItem(0) } else tab = i },
+                            onClick = { if (tab == i) scope.launch { list(i).animateScrollToItem(0) } else { tab = i; category = null } },
                             icon = { Icon(icon, contentDescription = null) },
                             label = { Text(label, maxLines = 1) },
                         )
@@ -110,6 +121,7 @@ fun App(model: MainViewModel) {
         ) { padding ->
             Box(Modifier.padding(bottom = padding.calculateBottomPadding())) {
                 val toTop = { scope.launch { list(tab).scrollToItem(0) }; Unit }
+                val settings = { screen = Screen.Settings }
                 when (tab) {
                     0 -> {
                         val all by remember { derivedStateOf { model.allNews() } }
@@ -118,11 +130,11 @@ fun App(model: MainViewModel) {
                             model, "Ultim'ora", list(0), LATEST, latest, { latest = it; toTop() },
                             if (latest == 0) important(all, now) else lastHours(all, now),
                             if (latest == 0) "Nessuna notizia ripresa da più testate nelle ultime 24 ore." else "Niente di nuovo nelle ultime 3 ore.",
-                            category, { category = it; toTop() }, ::open,
+                            category, { category = it; toTop() }, ::open, settings,
                         )
                     }
-                    1, 2 -> {
-                        val area = if (tab == 1) Area.ITALIA else LOCAL[local]
+                    1, 2, 3 -> {
+                        val area = when (tab) { 1 -> Area.ITALIA; 2 -> LOCAL[local]; else -> Area.SVAGO }
                         val news by remember(area) { derivedStateOf { model.news(area) } }
                         val off = SOURCES.none { it.area == area && it.id in model.enabled }
                         FrontPage(
@@ -130,11 +142,10 @@ fun App(model: MainViewModel) {
                             news,
                             if (off) "Nessuna fonte accesa in questa sezione: scegline qualcuna in Fonti."
                             else "Nessuna notizia. Controlla la connessione e tocca Aggiorna.",
-                            category, { category = it; toTop() }, ::open,
+                            category, { category = it; toTop() }, ::open, settings,
                         )
                     }
-                    3 -> SourcesScreen(model, list(3))
-                    else -> SettingsScreen(model, list(4))
+                    else -> SourcesScreen(model, list(4), settings)
                 }
             }
         }
@@ -142,7 +153,7 @@ fun App(model: MainViewModel) {
 }
 
 @Composable
-private fun Masthead(subtitle: String, onRefresh: (() -> Unit)? = null) {
+private fun Masthead(subtitle: String, onRefresh: (() -> Unit)? = null, onSettings: (() -> Unit)? = null, onBack: (() -> Unit)? = null) {
     val date = SimpleDateFormat("EEEE d MMMM", Locale.ITALIAN).format(Date())
     Row(
         Modifier.fillMaxWidth()
@@ -151,12 +162,14 @@ private fun Masthead(subtitle: String, onRefresh: (() -> Unit)? = null) {
             .statusBarsPadding().padding(start = 22.dp, end = 10.dp, top = 14.dp, bottom = 20.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
+        if (onBack != null) IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Indietro", tint = Color.White) }
         Column(Modifier.weight(1f)) {
             Text(date.uppercase(Locale.ITALIAN), style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.75f))
             Text("KronoNews", style = MaterialTheme.typography.displaySmall, color = Color.White)
             Text(subtitle, style = MaterialTheme.typography.titleSmall, color = Color.White.copy(alpha = 0.9f))
         }
         if (onRefresh != null) IconButton(onRefresh) { Icon(Icons.Default.Refresh, "Aggiorna", tint = Color.White) }
+        if (onSettings != null) IconButton(onSettings) { Icon(Icons.Default.Settings, "Impostazioni", tint = Color.White) }
     }
 }
 
@@ -173,16 +186,17 @@ private fun FrontPage(
     model: MainViewModel, title: String, state: LazyListState,
     tabs: List<String>, tabSelected: Int, changeTab: (Int) -> Unit,
     all: List<News>, empty: String,
-    category: Category?, changeCategory: (Category?) -> Unit, open: (News) -> Unit,
+    category: Category?, changeCategory: (Category?) -> Unit, open: (News) -> Unit, settings: () -> Unit,
 ) {
     val news = if (category == null) all else all.filter { it.category == category }
     PullToRefreshBox(isRefreshing = model.loading, onRefresh = model::refresh, modifier = Modifier.fillMaxSize()) {
         LazyColumn(state = state, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 88.dp)) {
             item(key = "testata") {
-                Masthead(title, model::refresh)
+                Masthead(title, model::refresh, settings)
                 Spacer(Modifier.height(6.dp))
                 if (tabs.isNotEmpty()) Chips(tabs.indices.toList(), tabSelected, { tabs[it] }, changeTab)
-                Chips(listOf<Category?>(null) + Category.entries, category, { it?.label ?: "Tutte" }, changeCategory)
+                val leisure = title == Area.SVAGO.label
+                Chips(listOf<Category?>(null) + Category.entries.filter { it.leisure == leisure }, category, { it?.label ?: "Tutte" }, changeCategory)
                 val broken = SOURCES.filter { it.id in model.failed && it.id in model.enabled }
                 if (broken.isNotEmpty()) Text(
                     "Non rispondono: " + broken.joinToString { it.name },
@@ -202,10 +216,10 @@ private fun FrontPage(
 }
 
 @Composable
-private fun SourcesScreen(model: MainViewModel, state: LazyListState) {
+private fun SourcesScreen(model: MainViewModel, state: LazyListState, settings: () -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(bottom = 88.dp)) {
         item {
-            Masthead("Scegli le tue fonti")
+            Masthead("Scegli le tue fonti", onSettings = settings)
             Text(
                 "All'inizio sono accese solo le principali, per una prima pagina snella e veloce. Accendi quelle che vuoi.",
                 Modifier.padding(horizontal = 20.dp, vertical = 12.dp), style = MaterialTheme.typography.bodyMedium,
@@ -246,9 +260,9 @@ private fun SettingsCard(title: String, content: @Composable ColumnScope.() -> U
 }
 
 @Composable
-private fun SettingsScreen(model: MainViewModel, state: LazyListState) {
+private fun SettingsScreen(model: MainViewModel, state: LazyListState, back: () -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(bottom = 88.dp)) {
-        item { Masthead("Impostazioni") }
+        item { Masthead("Impostazioni", onBack = back) }
         item {
             SettingsCard("Carattere") {
                 FontChoice.entries.forEach { f ->
