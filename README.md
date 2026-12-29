@@ -2,7 +2,7 @@
 
 App Android per uso personale che raccoglie titoli e articoli gratuiti da testate italiane, di Torino e del Canavese, più videogiochi, film, serie TV e musica.
 
-- Sezioni Ultim'ora, Italia, Torino, Canavese, Piemonte e Svago, con fonti accendibili una per una.
+- Sezioni Ultim'ora, Italia, Torino, Canavese, Piemonte, Svago ed Eventi a Torino e dintorni, con fonti accendibili una per una.
 - Lettore pulito e browser integrato con blocco pubblicità.
 - Scarta gli articoli riconosciuti come riservati agli abbonati.
 - Notifiche a scelta per categoria, con un controllo circa ogni 30 minuti.

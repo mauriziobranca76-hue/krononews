@@ -30,7 +30,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -67,11 +67,12 @@ private sealed interface Screen {
     data class Web(val url: String) : Screen
     object Settings : Screen
     object Search : Screen
+    object Sources : Screen
 }
 
 private val TABS = listOf(
     "Ultim'ora" to Icons.Default.Notifications, "Italia" to Icons.Default.Home, "Locali" to Icons.Default.LocationOn,
-    "Svago" to Icons.Default.PlayArrow, "Fonti" to Icons.Default.List,
+    "Svago" to Icons.Default.PlayArrow, "Eventi" to Icons.Default.DateRange,
 )
 private val LATEST = listOf("Importanti", "Ultime 3 ore")
 private val LOCAL = listOf(Area.TORINO, Area.CANAVESE, Area.PIEMONTE)
@@ -128,7 +129,15 @@ fun App(model: MainViewModel) {
             BackHandler { screen = Screen.Home }
             Scaffold { padding ->
                 Box(Modifier.padding(bottom = padding.calculateBottomPadding())) {
-                    SettingsScreen(model, list(5)) { screen = Screen.Home }
+                    SettingsScreen(model, list(5), { screen = Screen.Sources }) { screen = Screen.Home }
+                }
+            }
+        }
+        Screen.Sources -> {
+            BackHandler { screen = Screen.Settings }
+            Scaffold { padding ->
+                Box(Modifier.padding(bottom = padding.calculateBottomPadding())) {
+                    SourcesScreen(model, list(7)) { screen = Screen.Settings }
                 }
             }
         }
@@ -172,19 +181,18 @@ fun App(model: MainViewModel) {
                             category, { category = it; toTop() }, ::open, settings, search,
                         )
                     }
-                    1, 2, 3 -> {
-                        val area = when (tab) { 1 -> Area.ITALIA; 2 -> LOCAL[local]; else -> Area.SVAGO }
+                    else -> {
+                        val area = when (tab) { 1 -> Area.ITALIA; 2 -> LOCAL[local]; 3 -> Area.SVAGO; else -> Area.EVENTI }
                         val news by remember(area) { derivedStateOf { model.news(area) } }
                         val off = SOURCES.none { it.area == area && it.id in model.enabled }
                         FrontPage(
                             model, area.label, list(tab), if (tab == 2) LOCAL.map { it.label } else emptyList(), local, { local = it; toTop() },
                             news,
-                            if (off) "Nessuna fonte accesa in questa sezione: scegline qualcuna in Fonti."
+                            if (off) "Nessuna fonte accesa in questa sezione: scegline qualcuna in Impostazioni, Fonti."
                             else "Nessuna notizia. Controlla la connessione e tocca Aggiorna.",
                             category, { category = it; toTop() }, ::open, settings, search,
                         )
                     }
-                    else -> SourcesScreen(model, list(4), settings)
                 }
             }
         }
@@ -249,7 +257,10 @@ private fun FrontPage(
                 }
                 if (tabs.isNotEmpty()) Chips(tabs.indices.toList(), tabSelected, { tabs[it] }, changeTab)
                 val leisure = title == Area.SVAGO.label
-                Chips(listOf<Category?>(null) + Category.entries.filter { it.leisure == leisure }, category, { it?.label ?: "Tutte" }, changeCategory)
+                if (title != Area.EVENTI.label) Chips(
+                    listOf<Category?>(null) + Category.entries.filter { it.from(if (leisure) Area.SVAGO else Area.ITALIA) },
+                    category, { it?.label ?: "Tutte" }, changeCategory,
+                )
                 val broken = SOURCES.filter { it.id in model.failed && it.id in model.enabled }
                 if (broken.isNotEmpty()) Text(
                     "Non rispondono: " + broken.joinToString { it.name },
@@ -300,10 +311,10 @@ private fun SearchScreen(model: MainViewModel, state: LazyListState, open: (News
 }
 
 @Composable
-private fun SourcesScreen(model: MainViewModel, state: LazyListState, settings: () -> Unit) {
+private fun SourcesScreen(model: MainViewModel, state: LazyListState, back: () -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(bottom = 88.dp)) {
         item {
-            Masthead("Scegli le tue fonti", onSettings = settings)
+            Masthead("Scegli le tue fonti", onBack = back)
             Text(
                 "All'inizio sono accese solo le principali, per una prima pagina snella e veloce. Accendi quelle che vuoi.",
                 Modifier.padding(horizontal = 20.dp, vertical = 12.dp), style = MaterialTheme.typography.bodyMedium,
@@ -344,9 +355,15 @@ private fun SettingsCard(title: String, content: @Composable ColumnScope.() -> U
 }
 
 @Composable
-private fun SettingsScreen(model: MainViewModel, state: LazyListState, back: () -> Unit) {
+private fun SettingsScreen(model: MainViewModel, state: LazyListState, sources: () -> Unit, back: () -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(bottom = 88.dp)) {
         item { Masthead("Impostazioni", onBack = back) }
+        item {
+            SettingsCard("Fonti") {
+                Text("Scegli le testate da cui ricevere notizie ed eventi.", style = MaterialTheme.typography.bodyMedium)
+                Button(sources) { Text("Scegli le fonti") }
+            }
+        }
         item { ThemeCard(model) }
         item {
             SettingsCard("Carattere") {
@@ -426,10 +443,10 @@ private fun NotificationsCard(model: MainViewModel) {
     }
     SettingsCard("Notifiche") {
         Text("Scegli per quali argomenti essere avvisato.", style = MaterialTheme.typography.bodyMedium)
-        listOf("Notizie" to false, "Svago" to true).forEach { (title, leisure) ->
+        listOf("Notizie" to Area.ITALIA, "Svago" to Area.SVAGO, "Torino e dintorni" to Area.EVENTI).forEach { (title, area) ->
             Text(title, style = MaterialTheme.typography.labelLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Category.entries.filter { it.leisure == leisure }.forEach { c ->
+                Category.entries.filter { it.from(area) }.forEach { c ->
                     FilterChip(selected = c in model.notify, onClick = {
                         if (c !in model.notify && !allowed && Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
                         model.toggleNotify(c)

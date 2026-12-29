@@ -60,7 +60,7 @@ class NewsWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val settings = context.getSharedPreferences("edicola", Context.MODE_PRIVATE)
         // Si scaricano solo le fonti accese che possono avere le categorie scelte.
         val sources = SOURCES.filter { s ->
-            settings.getBoolean("on_${s.id}", s.defaultOn) && chosen.any { it.leisure == (s.area == Area.SVAGO) }
+            settings.getBoolean("on_${s.id}", s.defaultOn) && chosen.any { it.from(s.area) }
         }
         val all = sources.map { s -> async { loadSource(s, precheck = false).orEmpty() } }.awaitAll().flatten()
         if (all.isEmpty()) return@coroutineScope Result.success()

@@ -3,9 +3,16 @@ package it.edicola
 enum class Category(val label: String) {
     CRONACA("Cronaca"), ATTUALITA("Attualità"), POLITICA("Politica"), ECONOMIA("Economia"),
     ESTERI("Esteri"), SPORT("Sport"), CULTURA("Cultura e spettacoli"),
-    VIDEOGIOCHI("Videogiochi"), FILM("Film"), SERIE("Serie TV"), MUSICA("Musica");
+    VIDEOGIOCHI("Videogiochi"), FILM("Film"), SERIE("Serie TV"), MUSICA("Musica"), EVENTI("Eventi");
 
-    val leisure get() = this >= VIDEOGIOCHI
+    val leisure get() = this in VIDEOGIOCHI..MUSICA
+
+    /** Gli argomenti che una fonte di quella sezione può produrre. */
+    fun from(area: Area) = when (area) {
+        Area.EVENTI -> this == EVENTI
+        Area.SVAGO -> leisure
+        else -> !leisure && this != EVENTI
+    }
 }
 
 private val LEISURE = listOf(
@@ -17,6 +24,7 @@ private val LEISURE = listOf(
 
 /** Le testate miste si smistano con sezione e indirizzo; altrimenti vale l'argomento della testata. */
 fun classifyLeisure(sections: List<String>, url: String, topic: Category): Category {
+    if (topic == Category.EVENTI) return topic
     val host = url.substringAfter("://").substringBefore('/').split('.').dropLast(2)
     val path = url.substringAfter("://").substringAfter('/', "").substringBefore('?').split('/').dropLast(1)
     val words = (sections + host + path).flatMap { tokens(it) }.toSet()

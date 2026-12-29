@@ -1,6 +1,6 @@
 package it.edicola
 
-enum class Area(val label: String) { ITALIA("Italia e mondo"), TORINO("Torino"), CANAVESE("Canavese"), PIEMONTE("Piemonte"), SVAGO("Svago") }
+enum class Area(val label: String) { ITALIA("Italia e mondo"), TORINO("Torino"), CANAVESE("Canavese"), PIEMONTE("Piemonte"), SVAGO("Svago"), EVENTI("Eventi") }
 
 /** FEED = RSS/Atom; SITEMAP = mappa notizie; PAGE = link presi dalla home; GNEWS = titoli da Google News, lettura nel browser. */
 enum class Kind { FEED, SITEMAP, PAGE, GNEWS }
@@ -23,6 +23,9 @@ private fun s(id: String, name: String, area: Area, vararg urls: String, on: Boo
 
 private fun fun_(id: String, name: String, topic: Category, url: String, on: Boolean = true) =
     Source(id, name, Area.SVAGO, Kind.FEED, listOf(url), on, false, topic)
+
+private fun ev(id: String, name: String, url: String) =
+    Source(id, name, Area.EVENTI, Kind.FEED, listOf(url), true, false, Category.EVENTI)
 
 val SOURCES: List<Source> = listOf(
     s("ansa", "ANSA", Area.ITALIA, "https://www.ansa.it/sito/ansait_rss.xml", on = true),
@@ -86,4 +89,8 @@ val SOURCES: List<Source> = listOf(
     fun_("rockol", "Rockol", Category.MUSICA, "https://www.rockol.it/rss/news"),
     fun_("rollingstone", "Rolling Stone", Category.MUSICA, "https://www.rollingstone.it/musica/feed/"),
     fun_("allmusic", "All Music Italia", Category.MUSICA, "https://www.allmusicitalia.it/feed"),
+
+    ev("guidatorino", "Guida Torino", "https://www.guidatorino.com/feed/"),
+    ev("qpeventi", "Quotidiano Piemontese", "https://www.quotidianopiemontese.it/category/eventi/feed/"),
+    ev("obiettivoeventi", "ObiettivoNews (Canavese)", "https://www.obiettivonews.it/category/eventi/feed/"),
 )
