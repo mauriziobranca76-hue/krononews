@@ -17,12 +17,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setUpCache()
-        setContent { KronoNewsTheme { App(model) } }
+        setContent { KronoNewsTheme { App(model); UpdatePrompt(model) } }
     }
 
     override fun onStart() {
         super.onStart()
         model.refreshIfStale()
+        model.checkForUpdate(manual = false)
     }
 
     /** Immagini al massimo 30 MB; ogni 24 ore si svuota tutto, anche la cache del browser. */

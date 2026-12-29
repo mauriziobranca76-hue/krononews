@@ -18,3 +18,7 @@ Servono Java 17 e l'SDK Android (percorso in `local.properties`).
 ```
 
 L'APK è in `app/build/outputs/apk/debug/`.
+
+## Aggiornamenti
+
+L'app controlla l'ultima release di questo repository e propone di scaricarla e installarla. Per pubblicarne una: aumentare `versionCode` e `versionName`, compilare, creare la release `v<versionName>` con l'APK allegato. Gli APK vanno firmati sempre con la stessa chiave, altrimenti Android rifiuta l'aggiornamento.

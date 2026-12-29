@@ -202,6 +202,15 @@ private fun Row(news: News, onClick: () -> Unit) {
 private fun SourcesScreen(model: MainViewModel) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
         item { Masthead("Scegli le tue fonti") }
+        item(key = "aggiornamenti") {
+            Toggle("Controllo automatico aggiornamenti", "All'apertura, al massimo una volta al giorno", model.autoUpdate, false, model::changeAutoUpdate)
+            ListItem(
+                headlineContent = { Text("Versione ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium) },
+                supportingContent = model.updateStatus?.let { { Text(it, style = MaterialTheme.typography.bodySmall) } },
+                trailingContent = { OutlinedButton({ model.checkForUpdate(manual = true) }) { Text("Controlla ora") } },
+            )
+            HorizontalDivider()
+        }
         Area.entries.forEach { area ->
             val group = SOURCES.filter { it.area == area }
             item(key = area.name) {

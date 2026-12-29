@@ -46,5 +46,13 @@ class LogicTest {
         assertFalse(isAdHost("notdoubleclick.net"))
     }
 
+    @Test fun releaseUpdate() {
+        fun json(tag: String, url: String) = """{"tag_name":"$tag","body":null,"assets":[{"browser_download_url":"$url"}]}"""
+        val ok = "https://github.com/mauriziobranca76-hue/krononews/releases/download/v1.10/KronoNews.apk"
+        assertEquals("1.10", parseRelease(json("v1.10", ok), "1.9")?.version)
+        assertNull(parseRelease(json("v1.2", ok), "1.2"))
+        assertNull(parseRelease(json("v2.0", "https://example.org/altro.apk"), "1.2"))
+    }
+
     @Test fun uniqueIds() = assertEquals(SOURCES.size, SOURCES.map { it.id }.toSet().size)
 }

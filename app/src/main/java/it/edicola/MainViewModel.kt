@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
@@ -28,7 +29,40 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private var job: Job? = null
     private var loadedAt = 0L
 
+    var update by mutableStateOf<UpdateInfo?>(null)
+        private set
+    var updateDismissed by mutableStateOf(false)
+    var updateStatus by mutableStateOf<String?>(null)
+        private set
+    var autoUpdate by mutableStateOf(prefs.getBoolean("auto_update", true))
+        private set
+    private var checkedAt = 0L
+
     init { refresh() }
+
+    fun changeAutoUpdate(on: Boolean) {
+        autoUpdate = on
+        prefs.edit().putBoolean("auto_update", on).apply()
+    }
+
+    /** Controllo all'apertura, al massimo una volta al giorno; [manual] dal pulsante in Fonti. */
+    fun checkForUpdate(manual: Boolean) {
+        if (!manual && (!autoUpdate || System.currentTimeMillis() - checkedAt < 24 * 3_600_000L)) return
+        viewModelScope.launch {
+            if (manual) updateStatus = "Controllo in corso…"
+            try {
+                val found = checkUpdate()
+                checkedAt = System.currentTimeMillis()
+                if (manual || found?.version != update?.version) updateDismissed = false
+                update = found
+                updateStatus = found?.let { "Disponibile la versione ${it.version}" } ?: "KronoNews è aggiornato"
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (manual) updateStatus = "Impossibile controllare: ${e.message ?: "errore di rete"}"
+            }
+        }
+    }
 
     fun news(area: Area): List<News> = merge(
         SOURCES.filter { it.area == area && it.id in enabled }.flatMap { items[it.id].orEmpty() }.filter { it.url !in hidden }
